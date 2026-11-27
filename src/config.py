@@ -10,6 +10,12 @@ DATA_RAW = ROOT / "data" / "raw"              # PVS dataset downloaded from Kagg
 DATA_PROCESSED = ROOT / "data" / "processed"  # table of windows
 FIGURES = ROOT / "figures"                    # plots saved by the notebook
 
+
+# Output folders are git-ignored, so a fresh clone does not have them:
+# create them if missing (exist_ok=True: nothing happens if they already exist)
+DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
+FIGURES.mkdir(parents=True, exist_ok=True)
+
 # Reproducibility
 RANDOM_STATE = 42  # single seed for every random component
 
