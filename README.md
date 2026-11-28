@@ -16,6 +16,9 @@ data/raw/     dataset PVS scaricato da Kaggle (non versionato)
 data/processed/  tabella delle finestre in formato parquet (non versionata)
 ```
 
+Le cartelle `figures/` e `data/processed/` non sono nel repository: vengono create
+automaticamente da `src/config.py` al primo import, quindi basta eseguire il notebook.
+
 ## Setup dell'ambiente
 
 Serve Python 3.12 (con 3.14 alcune dipendenze, come `numba` usato da `shap` e `umap-learn`,

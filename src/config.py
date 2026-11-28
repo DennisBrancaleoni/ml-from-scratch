@@ -37,3 +37,12 @@ WINDOW_SECONDS = 2.0 # window length: 2s = 200 samples at 100 Hz
 WINDOW_OVERLAP = 0.5 # consecutive windows share 50% of their samples
 PURITY_MIN = 0.8 # minimun fraction of samples of the majority class
 MIN_SPEED_MPS = 0.5 # windows with a lower mean speed are treated as "standing still"
+
+# Feature extraction
+POSITIONS = ["below_suspension", "above_suspension", "dashboard"]
+
+# The 18 channels used as signals: accelerometer and gyroscope, 3 axes, 3 positions
+SIGNAL_COLUMNS = [f"{sensor}_{axis}_{pos}"
+                  for pos in POSITIONS for sensor in ("acc", "gyro") for axis in "xyz"]
+FREQ_BANDS_HZ = [(0, 5), (5, 15), (15, 30), (30, 50)]  # (low, high]: a band includes its upper edge
+WELCH_NPERSEG = 100  # Welch sub-segments of 1 s -> frequency resolution of 1 Hz
