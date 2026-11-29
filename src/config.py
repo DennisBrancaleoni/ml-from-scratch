@@ -49,3 +49,8 @@ WELCH_NPERSEG = 100  # Welch sub-segments of 1 s -> frequency resolution of 1 Hz
 
 # Preprocessing
 SELECTION_C = 0.01 # starting value of C for the L1 feature selector
+
+# Validation
+SCORING = {"accuracy": "accuracy", "macro_f1": "f1_macro"}  # metrics reported in every cross-validation
+INNER_SPLITS = 3  # folds of the inner GroupKFold used for tuning (over recordings)
+
