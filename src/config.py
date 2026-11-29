@@ -46,3 +46,6 @@ SIGNAL_COLUMNS = [f"{sensor}_{axis}_{pos}"
                   for pos in POSITIONS for sensor in ("acc", "gyro") for axis in "xyz"]
 FREQ_BANDS_HZ = [(0, 5), (5, 15), (15, 30), (30, 50)]  # (low, high]: a band includes its upper edge
 WELCH_NPERSEG = 100  # Welch sub-segments of 1 s -> frequency resolution of 1 Hz
+
+# Preprocessing
+SELECTION_C = 0.01 # starting value of C for the L1 feature selector
