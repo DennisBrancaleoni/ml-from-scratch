@@ -8,6 +8,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
+from sklearn.ensemble import BaggingClassifier
+from sklearn.tree import DecisionTreeClassifier
 
 from src.config import RANDOM_STATE, SELECTION_C
 
@@ -85,4 +87,29 @@ RF_GRID = {
     "prep__selector__estimator__C": [0.01, 0.1],
     "model__max_depth": [None, 10, 20],  # None = trees grow until the leaves are pure
     "model__min_samples_leaf": [1, 5],
+}
+
+def build_tree():
+    # Single decision tree (lesson Trees): the reference for bagging.
+    # class_weight="balanced" as in the Random Forest, so the comparison is fair
+    return build_pipeline(DecisionTreeClassifier(class_weight="balanced",
+                                                 random_state=RANDOM_STATE))
+
+
+def build_bagging():
+    # Bagging (lesson Trees): 100 trees, each trained on a bootstrap sample of the training
+    # windows; the final prediction is their vote. Unlike the Random Forest, every tree
+    # can use all the features at every split
+    tree = DecisionTreeClassifier(class_weight="balanced", random_state=RANDOM_STATE)
+    return build_pipeline(BaggingClassifier(estimator=tree, n_estimators=100,
+                                            random_state=RANDOM_STATE))
+
+
+TREE_GRID = {
+    "prep__selector__estimator__C": [0.01, 0.1],
+    "model__max_depth": [None, 10],   # None = full tree (high variance), 10 = pruned tree
+}
+
+BAGGING_GRID = {
+    "prep__selector__estimator__C": [0.01, 0.1],   # full trees: bagging is meant to reduce their variance
 }

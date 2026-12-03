@@ -7,6 +7,10 @@ from sklearn.model_selection import GridSearchCV, GroupKFold, LeaveOneGroupOut, 
 
 from src.config import INNER_SPLITS, SCORING
 
+from sklearn.ensemble import VotingClassifier
+
+from src.models import build_knn, build_mlp, build_rf
+
 
 def run_cv(model, X, y, groups, cv):
     """Cross-validate a model and return one row of scores per test fold.
@@ -58,6 +62,44 @@ def nested_cv(pipeline, grid, X, y, outer_groups, inner_groups, inner_splits=INN
             "best_params": search.best_params_,
             "train_f1": search.cv_results_["mean_train_score"][best],  # on the inner training folds
             "inner_f1": search.best_score_,                            # on the inner validation folds
+            "test_accuracy": accuracy_score(y[test], pred),
+            "test_macro_f1": f1_score(y[test], pred, average="macro"),
+        })
+
+    return pd.DataFrame(rows), pd.Series(predictions, index=X.index)
+
+
+def voting_cv(scores_knn, scores_mlp, scores_rf, X, y, outer_groups):
+    """Soft voting of the tuned KNN, MLP and Random Forest, with the same leave-one-group-out folds.
+
+    scores_knn, scores_mlp, scores_rf: tables returned by nested_cv (one row per outer fold).
+    In every fold each model uses the hyperparameters chosen by the inner validation of
+    that same fold, so the test group is never used to choose anything.
+    Returns (scores, predictions), like nested_cv.
+    """
+    rows = []
+    predictions = np.empty(len(y), dtype=int)
+
+    for k, (train, test) in enumerate(LeaveOneGroupOut().split(X, y, outer_groups)):
+        test_group = outer_groups.iloc[test].iloc[0]
+        # the three tables must refer to the same folds, in the same order
+        for s in (scores_knn, scores_mlp, scores_rf):
+            assert s.loc[k, "test_group"] == test_group
+
+        # set_params(**params) sets on the pipeline every hyperparameter of the dict params
+        knn = build_knn().set_params(**scores_knn.loc[k, "best_params"])
+        mlp = build_mlp().set_params(**scores_mlp.loc[k, "best_params"])
+        rf = build_rf().set_params(**scores_rf.loc[k, "best_params"])
+
+        # soft voting: average of the class probabilities predicted by the three models
+        voting = VotingClassifier([("knn", knn), ("mlp", mlp), ("rf", rf)],
+                                  voting="soft", n_jobs=-1)
+        voting.fit(X.iloc[train], y[train])
+
+        pred = voting.predict(X.iloc[test])
+        predictions[test] = pred
+        rows.append({
+            "test_group": test_group,
             "test_accuracy": accuracy_score(y[test], pred),
             "test_macro_f1": f1_score(y[test], pred, average="macro"),
         })
