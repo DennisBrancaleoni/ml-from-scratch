@@ -4,12 +4,10 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import GridSearchCV, GroupKFold, LeaveOneGroupOut, cross_validate
-
-from src.config import INNER_SPLITS, SCORING
-
+from src.config import CLASS_ORDER, INNER_SPLITS, SCORING
 from sklearn.ensemble import VotingClassifier
-
 from src.models import build_knn, build_mlp, build_rf
+from sklearn.metrics import ConfusionMatrixDisplay
 
 
 def run_cv(model, X, y, groups, cv):
@@ -105,3 +103,41 @@ def voting_cv(scores_knn, scores_mlp, scores_rf, X, y, outer_groups):
         })
 
     return pd.DataFrame(rows), pd.Series(predictions, index=X.index)
+
+def plot_confusion(y_true, y_pred, ax, title, normalize=None):
+    """Confusion matrix of encoded labels (0, 1, 2) drawn on a matplotlib axis.
+
+    normalize: None to show counts, "true" to show the share of each true class
+               (every row sums to 1).
+    """
+    ConfusionMatrixDisplay.from_predictions(
+        y_true, y_pred, labels=[0, 1, 2], display_labels=CLASS_ORDER,
+        normalize=normalize, values_format=".2f" if normalize else "d",
+        cmap="Blues", colorbar=False, ax=ax)
+    ax.set_title(title)
+    ax.set_xlabel("Predicted surface")
+    ax.set_ylabel("True surface")
+
+
+def rf_feature_importance(scores_rf, X, y, outer_groups):
+    """Impurity-based feature importance of the tuned Random Forest, averaged over the outer folds.
+
+    In every fold the Random Forest is refitted on the training groups only, with the
+    hyperparameters chosen in that fold (section 6). Features removed by the L1 selection
+    get importance 0 in that fold.
+    Returns a DataFrame with one row per feature, one column per fold and the column "mean",
+    sorted by the mean (most important first).
+    """
+    table = pd.DataFrame(index=X.columns)
+    for k, (train, test) in enumerate(LeaveOneGroupOut().split(X, y, outer_groups)):
+        assert scores_rf.loc[k, "test_group"] == outer_groups.iloc[test].iloc[0]
+
+        rf = build_rf().set_params(**scores_rf.loc[k, "best_params"])
+        rf.fit(X.iloc[train], y[train])
+
+        kept = rf.named_steps["prep"].get_feature_names_out()   # features left after the L1 selection
+        importance = pd.Series(rf.named_steps["model"].feature_importances_, index=kept)
+        table[f"fold_{k}"] = importance.reindex(X.columns, fill_value=0)
+
+    table["mean"] = table.mean(axis=1)
+    return table.sort_values("mean", ascending=False)
