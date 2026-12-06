@@ -141,3 +141,27 @@ def rf_feature_importance(scores_rf, X, y, outer_groups):
 
     table["mean"] = table.mean(axis=1)
     return table.sort_values("mean", ascending=False)
+
+
+def compare_feature_sets(feature_sets, X, y, groups, cv):
+    """Same untuned models on different subsets of features (controlled comparison).
+
+    The models are the default KNN of section 5 (k = 5) and the default Random Forest,
+    each inside the usual preprocessing pipeline; only the features change.
+    feature_sets: dict name -> list of column names of X
+    Returns a DataFrame with one row per (feature set, model): number of features,
+    mean and std of the test macro-F1 and the macro-F1 of every fold.
+    """
+    rows = []
+    for name, columns in feature_sets.items():
+        for model_name, model in [("KNN", build_knn()), ("Random Forest", build_rf())]:
+            scores = run_cv(model, X[columns], y, groups, cv)
+            rows.append({
+                "features": name,
+                "model": model_name,
+                "n_features": len(columns),
+                "macro_f1_mean": scores["macro_f1"].mean(),
+                "macro_f1_std": scores["macro_f1"].std(),
+                "per_fold": scores["macro_f1"].round(3).tolist(),
+            })
+    return pd.DataFrame(rows)
